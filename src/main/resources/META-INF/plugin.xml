@@ -1,0 +1,32 @@
+<idea-plugin>
+    <id>com.optona.staticvalues</id>
+    <name>MyDebug Static Values</name>
+    <vendor url="https://github.com/mustafaergan">Optona</vendor>
+
+    <description><![CDATA[
+    <p>Find the static strings that are alive in the Java application you run from the IDE &mdash; by name or by
+    value &mdash; and change them while the application keeps running. No restart, no breakpoint.</p>
+    <ul>
+      <li><b>Search by key or value</b> &mdash; type part of a class name, a field name, a map key or the text itself.
+          The list is read from the running JVM, so it shows what the application really holds right now.</li>
+      <li><b>Static String fields</b> &mdash; including <code>private</code> and <code>static final</code> ones.</li>
+      <li><b>Static maps and Properties</b> &mdash; String entries of static <code>Map</code> fields are listed as
+          <code>Class.FIELD[key]</code>.</li>
+      <li><b>Change the value live</b> &mdash; double-click a row, type the new text, apply. Constants that the
+          compiler inlined can be changed too, by rewriting the string in place.</li>
+      <li><b>Revert</b> &mdash; changed rows are marked and can be put back to their original value.</li>
+      <li><b>Run or Debug</b> &mdash; a small agent is attached automatically when you start the application.
+          It does nothing until you search. Everything stays on your machine.</li>
+    </ul>
+    <p>Open the <i>Static Values</i> tool window at the bottom of the IDE.</p>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.java</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id="Static Values" anchor="bottom" icon="/icons/staticValues.svg"
+                    factoryClass="com.optona.staticvalues.StaticValuesToolWindowFactory"/>
+        <java.programPatcher implementation="com.optona.staticvalues.AgentPatcher"/>
+    </extensions>
+</idea-plugin>

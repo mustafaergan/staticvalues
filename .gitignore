@@ -1,0 +1,13 @@
+.gradle/
+.intellijPlatform/
+build/
+out/
+.idea/
+*.iml
+.kotlin/
+
+# The sample is a plain IDEA project, so runIde -PrunIdeProject=sample can open and run it.
+!sample/.idea/
+sample/.idea/workspace.xml
+sample/.idea/.gitignore
+!sample/sample.iml
