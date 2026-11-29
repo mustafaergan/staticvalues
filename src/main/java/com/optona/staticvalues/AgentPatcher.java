@@ -39,7 +39,7 @@ public final class AgentPatcher extends JavaProgramPatcher {
             options.append("|project=").append(run.getProject().getLocationHash());
         }
         String name = configuration.getName();
-        if (name != null) options.append("|name=").append(name.replaceAll("[|=\"\\\\]", "_"));
+        if (name != null) options.append("|name=").append(name.replaceAll("[|+=\"\\\\]", "_"));
         vm.add("-javaagent:" + agent + "=" + options);
     }
 

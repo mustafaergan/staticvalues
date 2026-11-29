@@ -5,6 +5,8 @@ or by value, and change them while the application keeps running.
 
 [Türkçe](README.tr.md)
 
+Also for VS Code: the same agent with a *Static Values* panel, in [`vscode/`](vscode/README.md).
+
 ## What it does
 
 - Lists `static String` fields (private and `static final` included) of the loaded, initialized classes, read from
@@ -43,6 +45,7 @@ initializers nor needs `--add-opens`. Nothing leaves the machine.
 .\gradlew.bat buildPlugin      # build/distributions/staticvalues-<version>.zip
 .\gradlew.bat agentDist        # build/agent/staticvalues-agent.jar
 .\gradlew.bat verifyPlugin
+cd vscode; npm install; npx vsce package --no-dependencies   # after gradlew :agent:jar
 ```
 
 Requires JDK 25 as `JAVA_HOME` (the IntelliJ 2026.2 platform is Java 25 bytecode). `sample/src/Demo.java` prints a few

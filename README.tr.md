@@ -5,6 +5,8 @@ değere göre bulur ve uygulama çalışırken değiştirir.
 
 [English](README.md)
 
+VS Code için de var: aynı ajan ve bir *Static Values* paneli, [`vscode/`](vscode/README.md) klasöründe.
+
 ## Ne yapar
 
 - Yüklenmiş ve başlatılmış sınıfların `static String` alanlarını (private ve `static final` dahil) çalışan JVM'den okur.
@@ -42,6 +44,7 @@ tetiklemez ve `--add-opens` gerektirmez. Bilgisayardan dışarı hiçbir şey ç
 .\gradlew.bat buildPlugin      # build/distributions/staticvalues-<sürüm>.zip
 .\gradlew.bat agentDist        # build/agent/staticvalues-agent.jar
 .\gradlew.bat verifyPlugin
+cd vscode; npm install; npx vsce package --no-dependencies   # önce gradlew :agent:jar
 ```
 
 `JAVA_HOME` JDK 25 olmalı. `sample/src/Demo.java` birkaç statik string'i döngüde yazdırır; eklentiyi denemek için.

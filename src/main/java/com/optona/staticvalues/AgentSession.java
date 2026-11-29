@@ -85,7 +85,7 @@ public final class AgentSession {
             Change first = changes.get(entry.id());
             if (first != null && Objects.equals(first.original(), value)) {
                 changes.remove(entry.id());
-            } else if (first == null && entry.value() != null) {
+            } else if (first == null && entry.value() != null && !entry.value().equals(value)) {
                 changes.put(entry.id(), new Change(entry.value(), inPlace));
             }
             return message;

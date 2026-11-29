@@ -1,0 +1,95 @@
+{
+  "name": "mydebug-static-values",
+  "displayName": "MyDebug Static Values",
+  "description": "Find the static strings alive in your running Java application, by key or by value, and change them while it runs.",
+  "version": "0.1.0",
+  "publisher": "optona",
+  "license": "Apache-2.0",
+  "icon": "images/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mustafaergan/staticvalues"
+  },
+  "bugs": {
+    "url": "https://github.com/mustafaergan/staticvalues/issues"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Debuggers",
+    "Other"
+  ],
+  "keywords": [
+    "java",
+    "static",
+    "constants",
+    "runtime",
+    "debug"
+  ],
+  "activationEvents": [
+    "onDebugResolve:java"
+  ],
+  "main": "./out/extension.js",
+  "extensionDependencies": [
+    "vscjava.vscode-java-debug"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "staticValues",
+          "title": "Static Values",
+          "icon": "media/view.svg"
+        }
+      ]
+    },
+    "views": {
+      "staticValues": [
+        {
+          "type": "webview",
+          "id": "staticValues.view",
+          "name": "Static Values"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "staticValues.toggle",
+        "title": "Static Values: Toggle Attaching to Java Launches"
+      },
+      {
+        "command": "staticValues.show",
+        "title": "Static Values: Show"
+      }
+    ],
+    "configuration": {
+      "title": "MyDebug Static Values",
+      "properties": {
+        "staticValues.attach": {
+          "type": "boolean",
+          "default": true,
+          "description": "Attach the Static Values agent to Java launches (Run and Debug). Takes effect on the next launch."
+        },
+        "staticValues.maxRows": {
+          "type": "number",
+          "default": 5000,
+          "minimum": 100,
+          "description": "Largest number of rows one search returns."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "copy-agent": "node scripts/copy-agent.js",
+    "compile": "tsc -p ./",
+    "vscode:prepublish": "npm run copy-agent && npm run compile",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.0.0",
+    "typescript": "^5.4.0"
+  }
+}

@@ -24,7 +24,8 @@ public final class Launcher {
         try {
             Map<String, String> options = new HashMap<String, String>();
             if (args != null) {
-                for (String part : args.split("\\|")) {
+                // "|" from IntelliJ; "+" from VS Code, where the command line may pass through a shell.
+                for (String part : args.split("[|+]")) {
                     int eq = part.indexOf('=');
                     if (eq > 0) options.put(part.substring(0, eq), part.substring(eq + 1));
                 }
