@@ -15,6 +15,9 @@
       <li><b>Change the value live</b> &mdash; double-click a row, type the new text, apply. Constants that the
           compiler inlined can be changed too, by rewriting the string in place.</li>
       <li><b>Revert</b> &mdash; changed rows are marked and can be put back to their original value.</li>
+      <li><b>Attach to a running application</b> &mdash; an application that is already running (a Tomcat started
+          hours ago, a process started outside the IDE) does not have to be restarted: pick it from the list.
+          <i>Detach</i> disconnects again; the application keeps running.</li>
       <li><b>Run or Debug</b> &mdash; a small agent is attached automatically when you start the application.
           It does nothing until you search. Everything stays on your machine.</li>
     </ul>

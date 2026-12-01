@@ -16,6 +16,8 @@ Also for VS Code: the same agent with a *Static Values* panel, in [`vscode/`](vs
   or everything including the JDK.
 - Double-click a row to change the value. Changed rows are bold and can be reverted from the context menu.
 - Works with Run and Debug. Target JVM: Java 8 to 25.
+- **Attach...** loads the agent into a Java application that is already running (no restart); **Detach**
+  disconnects again and the application keeps running.
 
 ## How a value is changed
 

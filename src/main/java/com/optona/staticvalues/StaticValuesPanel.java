@@ -7,9 +7,11 @@ import com.intellij.openapi.ide.CopyPasteManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.ComboBox;
 import com.intellij.openapi.ui.Messages;
+import com.intellij.openapi.ui.popup.JBPopupFactory;
 import com.intellij.ui.DocumentAdapter;
 import com.intellij.ui.DoubleClickListener;
 import com.intellij.ui.SearchTextField;
+import com.intellij.ui.SimpleTextAttributes;
 import com.intellij.ui.components.JBCheckBox;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.components.JBScrollPane;
@@ -42,7 +44,9 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** The tool window content: pick a running application, search its static strings, change them. */
 final class StaticValuesPanel extends JPanel implements Disposable {
@@ -65,6 +69,8 @@ final class StaticValuesPanel extends JPanel implements Disposable {
     private final EntryModel model = new EntryModel();
     private final JBTable table = new JBTable(model);
     private final JBLabel status = new JBLabel(" ");
+    private final JButton attach = new JButton("Attach...");
+    private final JButton detach = new JButton("Detach");
     private final Timer debounce = new Timer(350, e -> rescan());
     private long scanSeq;
     private boolean reloading;
@@ -101,10 +107,18 @@ final class StaticValuesPanel extends JPanel implements Disposable {
         refresh.setToolTipText("Read the values again from the application");
         refresh.addActionListener(e -> rescan());
 
+        attach.setToolTipText("Attach to a Java application that is already running, without restarting it");
+        attach.addActionListener(e -> chooseJvm());
+        detach.setToolTipText("Disconnect from the selected application. It keeps running and can be attached again.");
+        detach.addActionListener(e -> {
+            AgentSession session = session();
+            if (session != null) session.disconnect();
+        });
+
         JPanel bar = new JPanel();
         bar.setLayout(new BoxLayout(bar, BoxLayout.X_AXIS));
         bar.setBorder(JBUI.Borders.empty(4, 6));
-        for (Component c : new Component[]{apps, search, where, scope, matchCase, maps, refresh}) {
+        for (Component c : new Component[]{apps, attach, detach, search, where, scope, matchCase, maps, refresh}) {
             bar.add(c);
             bar.add(Box.createHorizontalStrut(JBUI.scale(6)));
         }
@@ -113,6 +127,8 @@ final class StaticValuesPanel extends JPanel implements Disposable {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setShowGrid(false);
         table.getEmptyText().setText("Start your application with Run or Debug");
+        table.getEmptyText().appendLine("Attach to a running application...", SimpleTextAttributes.LINK_PLAIN_ATTRIBUTES,
+                e -> chooseJvm());
         table.getColumnModel().getColumn(0).setPreferredWidth(JBUI.scale(420));
         table.getColumnModel().getColumn(1).setPreferredWidth(JBUI.scale(520));
         table.getColumnModel().getColumn(2).setPreferredWidth(JBUI.scale(110));
@@ -140,6 +156,7 @@ final class StaticValuesPanel extends JPanel implements Disposable {
 
         registry.addListener(registryListener);
         reloadSessions();
+        if (session() == null) rescan();
     }
 
     private void installPopup() {
@@ -213,9 +230,10 @@ final class StaticValuesPanel extends JPanel implements Disposable {
         debounce.stop();
         long seq = ++scanSeq;
         AgentSession session = session();
+        detach.setEnabled(session != null);
         if (session == null) {
             model.set(List.of(), null);
-            status.setText("No running application. The agent is attached when you start one with Run or Debug.");
+            status.setText("No application attached. Start one with Run or Debug, or use Attach for one that is already running.");
             return;
         }
         status.setText("Searching...");
@@ -238,6 +256,60 @@ final class StaticValuesPanel extends JPanel implements Disposable {
                             + " in " + result.classes() + (result.classes() == 1 ? " class, " : " classes, ") + ms
                             + " ms. Double-click a row to change its value.");
                 }));
+    }
+
+    /** Lists the running Java processes and loads the agent into the chosen one. */
+    private void chooseJvm() {
+        Set<String> attached = new HashSet<>();
+        for (AgentSession s : registry.sessions()) attached.add(s.pid());
+        ApplicationManager.getApplication().executeOnPooledThread(() -> {
+            List<JvmAttacher.Jvm> jvms;
+            try {
+                jvms = JvmAttacher.list(attached);
+            } catch (Throwable t) {
+                ApplicationManager.getApplication().invokeLater(() -> Messages.showErrorDialog(project,
+                        "Could not list the running Java applications:\n" + message(t), "Static Values"));
+                return;
+            }
+            ApplicationManager.getApplication().invokeLater(() -> {
+                if (project.isDisposed()) return;
+                if (jvms.isEmpty()) {
+                    Messages.showInfoMessage(project, "No other running Java application was found.", "Static Values");
+                    return;
+                }
+                JBPopupFactory.getInstance().createPopupChooserBuilder(jvms)
+                        .setTitle("Attach to Running Application")
+                        .setRenderer(new DefaultListCellRenderer() {
+                            @Override
+                            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean selected, boolean focus) {
+                                String text = value instanceof JvmAttacher.Jvm jvm ? jvm.title() : String.valueOf(value);
+                                return super.getListCellRendererComponent(list, text, index, selected, focus);
+                            }
+                        })
+                        .setNamerForFiltering(JvmAttacher.Jvm::title)
+                        .setItemChosenCallback(this::attachTo)
+                        .createPopup()
+                        .showUnderneathOf(attach);
+            });
+        });
+    }
+
+    private void attachTo(JvmAttacher.Jvm jvm) {
+        status.setText("Attaching to pid " + jvm.pid() + "...");
+        ApplicationManager.getApplication().executeOnPooledThread(() -> {
+            try {
+                JvmAttacher.attach(project, jvm);
+                // The agent connects on its own thread; the application appears in the list when it has.
+            } catch (Throwable t) {
+                ApplicationManager.getApplication().invokeLater(() -> {
+                    if (project.isDisposed()) return;
+                    if (session() == null) status.setText("Could not attach to pid " + jvm.pid() + ".");
+                    Messages.showErrorDialog(project, "Could not attach to " + jvm.title() + ":\n" + message(t)
+                            + "\n\nThe application must run as the same user on a HotSpot JVM that allows attaching "
+                            + "(not started with -XX:+DisableAttachMechanism).", "Static Values");
+                });
+            }
+        });
     }
 
     private void reselect(StaticEntry keep) {

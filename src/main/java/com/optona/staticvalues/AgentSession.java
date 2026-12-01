@@ -61,6 +61,18 @@ public final class AgentSession {
         return (name.isEmpty() ? "Application" : name) + (pid.isEmpty() ? "" : "  (pid " + pid + ", Java " + javaVersion + ")");
     }
 
+    String pid() {
+        return pid;
+    }
+
+    /** Drops the connection; the agent goes idle and the application keeps running. It can be attached again later. */
+    void disconnect() {
+        try {
+            socket.close();
+        } catch (IOException ignored) {
+        }
+    }
+
     /** Values changed in this run, by {@link StaticEntry#id()}. */
     Map<String, Change> changes() {
         return changes;

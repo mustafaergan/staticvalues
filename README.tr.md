@@ -15,6 +15,8 @@ VS Code için de var: aynı ajan ve bir *Static Values* paneli, [`vscode/`](vsco
   kütüphaneler ya da JDK dahil her şey.
 - Satıra çift tıklayınca değer değiştirilir. Değişen satırlar kalın görünür, sağ tık menüsünden eski değere döndürülür.
 - Run ve Debug ile çalışır. Hedef JVM: Java 8 - 25.
+- **Attach...** ajanı zaten çalışan bir Java uygulamasına yükler (yeniden başlatma gerekmez); **Detach** bağlantıyı
+  keser, uygulama çalışmaya devam eder.
 
 ## Değer nasıl değiştirilir
 
