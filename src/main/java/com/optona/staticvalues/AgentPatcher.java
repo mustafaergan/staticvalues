@@ -33,13 +33,15 @@ public final class AgentPatcher extends JavaProgramPatcher {
         int port = server.port();
         if (port <= 0) return;
 
+        // '+' and not '|': application servers are started through a script (catalina.bat) that expands the VM options
+        // unquoted, where '|', '&', '<', '>' and friends are shell syntax and the server would not start at all.
         StringBuilder options = new StringBuilder();
-        options.append("port=").append(port).append("|token=").append(server.token());
+        options.append("port=").append(port).append("+token=").append(server.token());
         if (configuration instanceof RunConfiguration run) {
-            options.append("|project=").append(run.getProject().getLocationHash());
+            options.append("+project=").append(run.getProject().getLocationHash());
         }
         String name = configuration.getName();
-        if (name != null) options.append("|name=").append(name.replaceAll("[|+=\"\\\\]", "_"));
+        if (name != null) options.append("+name=").append(name.replaceAll("[^\\p{L}\\p{N}._-]", "_"));
         vm.add("-javaagent:" + agent + "=" + options);
     }
 
