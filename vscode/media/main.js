@@ -145,6 +145,8 @@
     query.addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
     [app, where, scope, matchCase, maps].forEach(el => el.addEventListener('change', search));
     $('refresh').addEventListener('click', search);
+    $('attach').addEventListener('click', () => vscode.postMessage({ type: 'attach' }));
+    $('detach').addEventListener('click', () => vscode.postMessage({ type: 'detach', app: app.value }));
     document.addEventListener('keydown', e => {
         if (e.key === 'Enter' && dialog.hidden && document.activeElement !== query && rows[selected]) edit(rows[selected]);
     });
@@ -159,6 +161,7 @@
             // Keep the selected application; otherwise show the one started last.
             app.value = m.apps.some(a => a.id === previous) ? previous : (m.apps.length ? m.apps[m.apps.length - 1].id : '');
             app.disabled = m.apps.length === 0;
+            $('detach').disabled = m.apps.length === 0;
             if (dialog.hidden === false && !m.apps.some(a => a.id === previous)) closeDialog();
             search();
         } else if (m.type === 'rows') {

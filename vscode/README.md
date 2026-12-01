@@ -11,6 +11,9 @@ running JVM, so it shows what the application really holds right now.
 - **Static maps and Properties** — String entries of static `Map` fields are listed as `Class.FIELD[key]`.
 - **Change the value live** — double-click a row, type the new text, apply. Constants that the compiler inlined can be
   changed too, by rewriting the string in place.
+- **Attach to a running application** — an application that is already running (a server started hours ago, a
+  process started outside VS Code) does not have to be restarted: *Attach…* lists the Java processes, pick one.
+  *Detach* disconnects again; the application keeps running. Attaching needs a JDK.
 - **Revert** — changed rows are bold and can be put back to their original value from the context menu.
 
 ## Usage
@@ -40,6 +43,7 @@ Limits worth knowing:
 |---|---|---|
 | `staticValues.attach` | `true` | Attach the agent to Java launches (also: *Static Values: Toggle Attaching to Java Launches*). |
 | `staticValues.maxRows` | `5000` | Largest number of rows one search returns. |
+| `staticValues.javaHome` | empty | JDK used by *Attach…* (Java 9 or newer). Empty: the JDKs of the Java extension, then `JAVA_HOME`, then `java` on the PATH. |
 
 The agent opens one loopback connection to VS Code and does nothing until you search. Nothing leaves the machine.
 

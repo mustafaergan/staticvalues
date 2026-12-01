@@ -80,7 +80,7 @@ export class AgentSession {
         readonly id: string,
         private readonly socket: net.Socket,
         private readonly name: string,
-        private readonly pid: string,
+        readonly pid: string,
         private readonly javaVersion: string,
     ) {}
 
@@ -103,6 +103,11 @@ export class AgentSession {
         } else if (!first && entry.value !== null && entry.value !== value) {
             this.changes.set(entry.id, { original: entry.value, inPlace });
         }
+    }
+
+    /** Drops the connection; the agent goes idle and the application keeps running. It can be attached again later. */
+    disconnect(): void {
+        this.socket.destroy();
     }
 
     private request<T>(fields: (id: string) => string[]): Promise<T> {

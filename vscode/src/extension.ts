@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { randomBytes } from 'crypto';
 import { AgentServer, AgentSession, StaticEntry } from './agent';
+import { attachTo, listJvms, shortName } from './attach';
 
 const AGENT_JAR = 'staticvalues-agent.jar';
 
@@ -18,6 +19,7 @@ export function activate(context: vscode.ExtensionContext): void {
         vscode.debug.registerDebugConfigurationProvider('java', new AgentConfigurationProvider(context, server)),
         vscode.commands.registerCommand('staticValues.show', () =>
             vscode.commands.executeCommand('staticValues.view.focus')),
+        vscode.commands.registerCommand('staticValues.attachRunning', () => view.attachRunning()),
         vscode.commands.registerCommand('staticValues.toggle', async () => {
             const on = settings().get<boolean>('attach', true);
             await settings().update('attach', !on, vscode.ConfigurationTarget.Global);
@@ -112,6 +114,39 @@ class StaticValuesView implements vscode.WebviewViewProvider {
             case 'copy':
                 await vscode.env.clipboard.writeText(String(m.text ?? ''));
                 break;
+            case 'attach':
+                await this.attachRunning();
+                break;
+            case 'detach':
+                this.session(m.app)?.disconnect();
+                break;
+        }
+    }
+
+    /** Lists the running Java processes and loads the agent into the chosen one, without restarting it. */
+    async attachRunning(): Promise<void> {
+        const agent = this.context.asAbsolutePath(path.join('agent', AGENT_JAR));
+        try {
+            const jvms = await vscode.window.withProgress(
+                { location: vscode.ProgressLocation.Window, title: 'Static Values: listing Java applications' },
+                () => listJvms(agent, new Set(this.server.sessions.map(s => s.pid))));
+            if (jvms.length === 0) {
+                vscode.window.showInformationMessage('Static Values: no other running Java application was found.');
+                return;
+            }
+            const picked = await vscode.window.showQuickPick(
+                jvms.map(jvm => ({ label: jvm.displayName || 'Java process', description: `pid ${jvm.pid}`, jvm })),
+                { title: 'Attach to Running Application', placeHolder: 'The application is not restarted', matchOnDescription: true });
+            if (!picked) return;
+            const port = await this.server.port();
+            const options = `port=${port}+token=${this.server.token}+project=vscode+name=${shortName(picked.jvm)}`;
+            await vscode.window.withProgress(
+                { location: vscode.ProgressLocation.Window, title: `Static Values: attaching to pid ${picked.jvm.pid}` },
+                () => attachTo(agent, picked.jvm, options));
+            // The agent connects on its own; the application appears in the list when it has.
+            await vscode.commands.executeCommand('staticValues.view.focus');
+        } catch (e) {
+            vscode.window.showErrorMessage(`Static Values: ${message(e)}`);
         }
     }
 
@@ -119,7 +154,7 @@ class StaticValuesView implements vscode.WebviewViewProvider {
         const id = ++this.searchId;
         const session = this.session(m.app);
         if (!session) {
-            this.post({ type: 'rows', rows: [], status: 'Start a Java application with Run or Debug to see its static strings.' });
+            this.post({ type: 'rows', rows: [], status: 'No application attached. Start one with Run or Debug, or use Attach for one that is already running.' });
             return;
         }
         const limit = Math.max(100, settings().get<number>('maxRows', 5000));
@@ -172,6 +207,8 @@ class StaticValuesView implements vscode.WebviewViewProvider {
 <body>
 <div class="bar">
   <select id="app" title="Running application"></select>
+  <button id="attach" class="secondary" title="Attach to a Java application that is already running, without restarting it">Attach…</button>
+  <button id="detach" class="secondary" title="Disconnect from the selected application. It keeps running and can be attached again." disabled>Detach</button>
   <input id="query" type="text" placeholder="Search by key or value" spellcheck="false">
   <select id="where" title="Where to search">
     <option value="both">Key and value</option>
