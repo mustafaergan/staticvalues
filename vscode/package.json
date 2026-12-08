@@ -2,7 +2,7 @@
   "name": "mydebug-static-values",
   "displayName": "MyDebug Static Values",
   "description": "Find the static strings alive in your running Java application, by key or by value, and change them while it runs.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "optona",
   "license": "Apache-2.0",
   "icon": "images/icon.png",

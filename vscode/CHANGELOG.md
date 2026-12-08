@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Agent connections are closed when VS Code shuts down; the applications keep running.
+- Failed panel requests (for example Copy) are shown as errors.
+- Enter on a button or a list no longer opens the edit dialog as well.
+
 ## 0.2.0
 
 - **Attach…** loads the agent into a Java application that is already running, without restarting it; **Detach**
