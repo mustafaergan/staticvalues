@@ -148,7 +148,9 @@
     $('attach').addEventListener('click', () => vscode.postMessage({ type: 'attach' }));
     $('detach').addEventListener('click', () => vscode.postMessage({ type: 'detach', app: app.value }));
     document.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && dialog.hidden && document.activeElement !== query && rows[selected]) edit(rows[selected]);
+        // Only when no control has the focus: Enter on a button or a list must not also open the editor.
+        const free = !document.activeElement || document.activeElement === document.body;
+        if (e.key === 'Enter' && dialog.hidden && free && rows[selected]) edit(rows[selected]);
     });
 
     window.addEventListener('message', event => {

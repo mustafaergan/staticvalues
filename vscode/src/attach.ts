@@ -97,7 +97,8 @@ export function shortName(jvm: Jvm): string {
 export async function attachTo(agentJar: string, jvm: Jvm, options: string): Promise<void> {
     const result = await helper(agentJar, ['attach', jvm.pid, agentJar, options]);
     if (result.code !== 0) {
-        throw new Error((result.stderr.trim() || 'The agent could not be loaded.')
+        const reason = result.stderr.trim();
+        throw new Error((reason ? reason.replace(/\.?$/, '.') : 'The agent could not be loaded.')
             + ' The application must run as the same user on a HotSpot JVM that allows attaching.');
     }
 }

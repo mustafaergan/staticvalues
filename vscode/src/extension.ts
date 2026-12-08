@@ -80,7 +80,8 @@ class StaticValuesView implements vscode.WebviewViewProvider {
         const media = vscode.Uri.joinPath(this.context.extensionUri, 'media');
         view.webview.options = { enableScripts: true, localResourceRoots: [media] };
         view.webview.html = this.html(view.webview, media);
-        view.webview.onDidReceiveMessage(m => this.receive(m));
+        view.webview.onDidReceiveMessage(m => this.receive(m).catch(e =>
+            vscode.window.showErrorMessage(`Static Values: ${message(e)}`)));
         view.onDidDispose(() => { this.view = undefined; });
     }
 
@@ -107,7 +108,7 @@ class StaticValuesView implements vscode.WebviewViewProvider {
                 await this.change(m.app, m.row as StaticEntry, String(m.value), !!m.inPlace);
                 break;
             case 'revert': {
-                const original = this.session(m.app)?.changes.get(m.row.id);
+                const original = this.session(m.app)?.changes.get(m.row?.id);
                 if (original) await this.change(m.app, m.row as StaticEntry, original.original, original.inPlace);
                 break;
             }

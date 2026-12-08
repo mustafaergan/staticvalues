@@ -179,6 +179,7 @@ export class AgentServer {
     private server: net.Server | undefined;
     private listening: Promise<number> | undefined;
     private counter = 0;
+    private disposed = false;
 
     constructor(private readonly changed: () => void) {}
 
@@ -228,14 +229,19 @@ export class AgentServer {
             const i = this.sessions.indexOf(session);
             if (i >= 0) this.sessions.splice(i, 1);
             session = undefined;
-            this.changed();
+            if (!this.disposed) this.changed();
         };
         socket.on('close', gone);
         socket.on('error', gone);
     }
 
     dispose(): void {
+        this.disposed = true;
         this.server?.close();
-        for (const s of this.sessions) s.close();
+        // Drop the connections too: the agents go idle and the applications keep running.
+        for (const s of [...this.sessions]) {
+            s.close();
+            s.disconnect();
+        }
     }
 }
